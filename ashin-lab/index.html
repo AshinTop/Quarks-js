@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>粒子引力场 · Ashin Lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      width: min(1160px, 92%);
+      background: #0a1016;
+      color: #f2f6fb;
+      font:
+        16px/1.6 system-ui,
+        sans-serif;
+      --ice: #8ff2ce;
+    }
+    header,
+    footer,
+    label,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 22px 0;
+      font: 13px monospace;
+      letter-spacing: 0.12em;
+    }
+    a,
+    output,
+    b,
+    small {
+      color: var(--ice);
+    }
+    a {
+      text-decoration: none;
+    }
+    h1 {
+      font-size: clamp(30px, 5vw, 58px);
+      letter-spacing: -0.04em;
+      margin: 25px 0 0;
+    }
+    p,
+    footer,
+    span {
+      color: #aec0ce;
+    }
+    p {
+      margin: 8px 0 26px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      border: 1px solid #2b3a44;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #101a23;
+    }
+    section {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 460px;
+      min-width: 0;
+      background: radial-gradient(ellipse, #20344b, #0b131c 74%);
+    }
+    aside {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 19px;
+      border-left: 1px solid #2b3a44;
+      min-width: 0;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      max-width: 100%;
+      accent-color: var(--ice);
+    }
+    input[type="range"],
+    textarea,
+    audio {
+      width: 100%;
+    }
+    button,
+    select,
+    textarea,
+    input[type="number"] {
+      border: 1px solid #405566;
+      background: #192937;
+      color: white;
+      border-radius: 11px;
+      padding: 10px 13px;
+    }
+    button {
+      cursor: pointer;
+      min-height: 44px;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      border-color: var(--ice);
+    }
+    button.primary {
+      background: var(--ice);
+      color: #0d2330;
+      font-weight: 700;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+    }
+    strong {
+      font-size: clamp(28px, 6vw, 72px);
+      overflow-wrap: anywhere;
+      max-width: 90%;
+      text-align: center;
+    }
+    article {
+      width: 90%;
+      padding: 20px 0;
+    }
+    article button {
+      display: block;
+      width: 100%;
+      margin: 10px auto;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    small {
+      line-height: 1.7;
+    }
+    nav a {
+      padding: 8px;
+      letter-spacing: 0;
+    }
+    nav a[aria-current] {
+      color: white;
+      border-bottom: 2px solid var(--ice);
+    }
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      section {
+        min-height: 320px;
+      }
+      aside {
+        border: 0;
+        border-top: 1px solid #2b3a44;
+        padding: 18px;
+      }
+      header {
+        padding-bottom: 0;
+      }
+      nav {
+        gap: 1px;
+      }
+      h1 {
+        margin-top: 12px;
+      }
+    }
+  </style>
+  <header>
+    <a href="https://www.ashin.top/">ASHIN / LAB</a
+    ><span>INTERACTIVE STUDIES</span>
+  </header>
+  <h1>粒子引力场</h1>
+  <p>
+    拖动光点画一个急转弯。改变引力或阻尼后重放，观察两束粒子怎样跟随同一条轨迹。
+  </p>
+  <main>
+    <section><canvas></canvas></section>
+    <aside>
+      <label
+        >引力<output></output
+        ><input type="range" id="force" min="1" max="100" value="42" /></label
+      ><label
+        >阻尼 %<output></output
+        ><input type="range" id="drag" min="1" max="35" value="9" /></label
+      ><label
+        >尾迹长度<output></output
+        ><input type="range" id="tail" min="1" max="20" value="12" /></label
+      ><button class="primary" id="play">重放轨迹</button
+      ><small id="status"></small
+      ><span>薄荷绿 · 当前参数<br />淡紫色 · 固定基准（42 / 16%）</span>
+    </aside>
+  </main>
+  <footer>
+    <span>EXPERIMENT / 01</span
+    ><a href="https://github.com/AshinTop/Quarks-js/tree/feat/ashin-lab"
+      >GitHub ↗</a
+    >
+  </footer>
+  <script type="module">
+    const $ = (s) => document.querySelector(s);
+    const val = (id) => Number($("#" + id).value);
+    for (const r of document.querySelectorAll("input[type=range]")) {
+      const display = () => (r.previousElementSibling.textContent = r.value);
+      r.addEventListener("input", display);
+      display();
+    }
+    // Attraction adapted from Nuem8/Quarks-js, js/webgl-quarks.js (MIT).
+    const c = $("canvas"),
+      ctx = c.getContext("2d"),
+      status = $("#status");
+    let path = Array.from({ length: 240 }, (_, i) => [
+      0.5 + 0.34 * Math.sin(i / 38),
+      0.5 + 0.29 * Math.sin(i / 19),
+    ]);
+    let particles,
+      step,
+      tracking = false,
+      point,
+      last,
+      clock = 0;
+    function reset() {
+      particles = Array.from({ length: 440 }, (_, i) => ({
+        x: 0.5 + 0.43 * Math.cos((i % 220) * 3.8),
+        y: 0.5 + 0.39 * Math.sin((i % 220) * 1.7),
+        vx: 0,
+        vy: 0,
+      }));
+      step = 0;
+      ctx.clearRect(0, 0, c.width, c.height);
+    }
+    new ResizeObserver(() => {
+      c.width = c.clientWidth;
+      c.height = c.clientHeight;
+      reset();
+    }).observe(c);
+    function track(e) {
+      const r = c.getBoundingClientRect();
+      point = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+    }
+    c.onpointerdown = (e) => {
+      if (!e.isPrimary) return;
+      c.setPointerCapture(e.pointerId);
+      tracking = true;
+      track(e);
+      path = [point];
+      reset();
+    };
+    c.onpointermove = (e) => {
+      if (tracking && e.isPrimary) track(e);
+    };
+    c.onlostpointercapture = (e) => {
+      if (e.isPrimary) tracking = false;
+    };
+    $("#play").onclick = reset;
+    function tick() {
+      if (tracking && path.length < 1800) path.push(point);
+      else tracking = false;
+      const [x, y] = path[Math.min(step, path.length - 1)];
+      const w = c.width,
+        h = c.height,
+        force = val("force"),
+        drag = val("drag") / 100;
+      ctx.fillStyle = "rgba(11,19,28," + 1.5 / (val("tail") + 1) + ")";
+      ctx.fillRect(0, 0, w, h);
+      ctx.beginPath();
+      path.slice(0, step + 1).forEach(([u, v]) => ctx.lineTo(u * w, v * h));
+      ctx.strokeStyle = "#ffffff36";
+      ctx.stroke();
+      let error = 0;
+      particles.forEach((p, i) => {
+        const ref = i < 220,
+          dx = x - p.x,
+          dy = y - p.y,
+          dist = Math.hypot(dx, dy);
+        const acc = ((ref ? 42 : force) * 0.000075) / Math.max(0.05, dist),
+          damp = 1 - (ref ? 0.16 : drag);
+        p.vx = (p.vx + dx * acc) * damp;
+        p.vy = (p.vy + dy * acc) * damp;
+        p.x += p.vx;
+        p.y += p.vy;
+        ctx.fillStyle = ref ? "#b49bff99" : "#82ffdaaa";
+        ctx.fillRect(p.x * w, p.y * h, 2, 2);
+        if (!ref) error += Math.hypot(dx * w, dy * h);
+      });
+      ctx.beginPath();
+      ctx.arc(x * w, y * h, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "white";
+      ctx.fill();
+      if (step % 6 === 0)
+        status.textContent =
+          (tracking ? "录制中" : step >= path.length ? "已结束" : "回放中") +
+          " · " +
+          (path.length / 60).toFixed(1) +
+          " s · 平均偏移 " +
+          Math.round(error / 220) +
+          " px";
+      step++;
+    }
+    function frame(t) {
+      clock += Math.min(80, t - (last ?? t));
+      last = t;
+      while (clock >= 1000 / 60) {
+        if (particles && step < path.length + 125) tick();
+        clock -= 1000 / 60;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</html>
