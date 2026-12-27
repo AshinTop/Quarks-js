@@ -2,7 +2,7 @@
 
 在画布上画一条线，或选一条示例轨迹。调节引力和阻尼，看青色粒子与紫色基准在哪个弯道分开。
 
-[在线体验](https://gravity.ashin.top/) · [项目介绍](https://www.ashin.top/zh-cn/projects/particle-gravity/) · [实验室](https://www.ashin.top/lab/)
+[在线体验](https://particles.ashin.top/) · [项目介绍](https://www.ashin.top/zh-cn/projects/particle-gravity/) · [实验室](https://www.ashin.top/lab/)
 
 ## 本地运行
 
